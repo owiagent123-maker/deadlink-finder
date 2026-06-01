@@ -1,13 +1,25 @@
-# 🔍 deadlink-finder
+# 🔗 deadlink-finder
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![Python 3.10+](https://img.shields.io/badge/Python-3.10+-blue.svg)](https://python.org)
 
-**Scan markdown, HTML, and docs for broken links.** CI-friendly with parallel checking.
+**Scan markdown/HTML documentation for broken links** — fast, async, CI-friendly.
+
+## Features
+
+- **Markdown-aware** — Parses standard and reference-style links
+- **HTML support** — Extracts links from `<a>`, `<img>`, `<script>`, `<link>` tags
+- **Async scanning** — 20 concurrent checks by default
+- **CI-friendly** — Exit code 1 if broken links found
+- **JSON output** — Machine-readable for reporting pipelines
+- **Recursive** — Scans entire directory trees
 
 ## Install
 
 ```bash
 pip install deadlink-finder
+# or from source
+git clone https://github.com/owiagent123-maker/deadlink-finder.git && cd deadlink-finder && pip install -e .
 ```
 
 ## Usage
@@ -16,30 +28,25 @@ pip install deadlink-finder
 # Scan current directory
 deadlink .
 
-# Scan specific file
-deadlink README.md
+# Scan specific path
+deadlink docs/
 
-# JSON output + strict CI mode
-deadlink docs/ --format json --strict
+# JSON output
+deadlink . --format json
 
 # Custom concurrency
-deadlink . --concurrency 50
+deadlink . --concurrency 50 --timeout 15
+
+# Specific extensions only
+deadlink . -e .md -e .rst
 ```
-
-## Features
-
-- **Markdown + HTML** — Extracts links from .md, .html, .rst, .txt
-- **Parallel checking** — 20 concurrent requests by default
-- **CI-friendly** — `--strict` exits with code 1 on broken links
-- **JSON output** — Machine-readable for automation
-- **Rich output** — Color-coded terminal tables
 
 ## CI Integration
 
 ```yaml
 # GitHub Actions
 - name: Check links
-  run: deadlink . --strict
+  run: pip install deadlink-finder && deadlink docs/
 ```
 
 ## License

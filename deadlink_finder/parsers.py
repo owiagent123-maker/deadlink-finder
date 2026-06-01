@@ -1,35 +1,36 @@
-"""Extract URLs from markdown and HTML files."""
+"""Parse markdown and HTML files for links."""
 import re
 from pathlib import Path
-from bs4 import BeautifulSoup
 
 MD_LINK = re.compile(r'\[([^\]]*)\]\(([^)]+)\)')
-MD_URL = re.compile(r'https?://[^\s\)>\]"]+')
+MD_REF_LINK = re.compile(r'\[([^\]]*)\]\[([^\]]+)\]')
+MD_URL = re.compile(r'https?://[^\s\)>\]"\']+')
 
-def extract_markdown(content: str) -> list[tuple[str, str]]:
-    urls = []
-    for match in MD_LINK.finditer(content):
-        text, url = match.group(1), match.group(2)
-        if url.startswith('http'):
-            urls.append((text, url))
-    for match in MD_URL.finditer(content):
-        url = match.group(0).rstrip('.,;')
-        if url not in [u for _, u in urls]:
-            urls.append(('', url))
-    return urls
+def extract_links_md(content: str) -> list[str]:
+    """Extract URLs from markdown content."""
+    links = []
+    links.extend(MD_LINK.findall(content))  # Returns [(text, url), ...]
+    urls = [u for _, u in links if u.startswith('http')]
+    urls.extend(MD_URL.findall(content))
+    return list(set(urls))
 
-def extract_html(content: str) -> list[tuple[str, str]]:
+def extract_links_html(content: str) -> list[str]:
+    """Extract URLs from HTML content."""
+    from bs4 import BeautifulSoup
     soup = BeautifulSoup(content, 'html.parser')
     urls = []
-    for tag in soup.find_all(['a', 'img', 'script', 'link']):
-        url = tag.get('href') or tag.get('src')
-        if url and url.startswith('http'):
-            urls.append((tag.get_text(strip=True)[:50], url))
-    return urls
+    for tag in soup.find_all(['a', 'img', 'script', 'link'], href=True):
+        href = tag.get('href') or tag.get('src')
+        if href and href.startswith('http'):
+            urls.append(href)
+    return list(set(urls))
 
-def extract_urls(filepath: Path) -> list[tuple[str, str]]:
-    content = filepath.read_text(errors='ignore')
-    ext = filepath.suffix.lower()
-    if ext in ('.html', '.htm'):
-        return extract_html(content)
-    return extract_markdown(content)
+def scan_file(path: Path) -> list[str]:
+    """Scan a file for links based on extension."""
+    content = path.read_text(errors='ignore')
+    ext = path.suffix.lower()
+    if ext in ('.md', '.markdown', '.txt'):
+        return extract_links_md(content)
+    elif ext in ('.html', '.htm'):
+        return extract_links_html(content)
+    return extract_links_md(content)
